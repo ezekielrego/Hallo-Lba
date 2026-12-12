@@ -16,11 +16,6 @@ import {
   resolveRouteFromLocation,
   ROUTE_META,
 } from './routes';
-import {
-  isValidAdSenseClient,
-  isValidMetaPixelId,
-  resolveAdSlotContent,
-} from '../config/ads';
 import { AppItem } from '../types/app';
 
 const SAMPLE_APPS: AppItem[] = [
@@ -173,73 +168,3 @@ test('resolveRouteFromLocation resolves standalone AdSense pages, Browse All, ap
   assert.equal(isLegalPage('app-detail'), false);
   assert.match(ROUTE_META.about.title, /techinnlabs/);
 });
-
-test('ads config returns null when no ads, creators, or house promos are configured, and resolves each when set', () => {
-  // Default empty state: must return null so zero containers render
-  assert.equal(resolveAdSlotContent('applab-mid-leaderboard', {}), null);
-
-  // Dummy placeholder AdSense client must also return null
-  assert.equal(
-    resolveAdSlotContent('applab-mid-leaderboard', {
-      adsenseClient: 'ca-pub-0000000000000000',
-      adsenseSlots: { 'applab-mid-leaderboard': '1234567890' },
-    }),
-    null
-  );
-
-  // Valid AdSense configuration resolves cleanly
-  const adsenseUnit = resolveAdSlotContent('applab-mid-leaderboard', {
-    adsenseClient: 'ca-pub-1234567890123456',
-    adsenseSlots: { 'applab-mid-leaderboard': '9876543210' },
-  });
-  assert.equal(adsenseUnit?.type, 'adsense');
-
-  // Meta Ad placement configuration resolves cleanly
-  const metaUnit = resolveAdSlotContent('applab-mid-leaderboard', {
-    metaAdPlacements: {
-      'applab-mid-leaderboard': {
-        placementId: 'meta_placement_123',
-        title: 'Meta Sponsor Campaign',
-        targetUrl: 'https://example.com',
-      },
-    },
-  });
-  assert.equal(metaUnit?.type, 'meta-ad');
-
-  // Active creator sponsor resolves with Sponsored label
-  const creatorUnit = resolveAdSlotContent('applab-mid-leaderboard', {
-    creatorAds: [
-      {
-        id: 'creator-1',
-        creatorName: 'LabStudios',
-        headline: 'New VR Dev Kit',
-        ctaLabel: 'Explore',
-        targetUrl: 'https://example.com/kit',
-        active: true,
-      },
-    ],
-  });
-  assert.equal(creatorUnit?.type, 'creator');
-
-  // Active house ("ours") promo resolves when active
-  const ourUnit = resolveAdSlotContent('applab-mid-leaderboard', {
-    ourAds: [
-      {
-        id: 'our-1',
-        headline: 'APP LAB SDK v2',
-        ctaLabel: 'Learn More',
-        targetUrl: 'https://example.com/sdk',
-        active: true,
-      },
-    ],
-  });
-  assert.equal(ourUnit?.type, 'ours');
-
-  // Validators reject placeholders and accept real IDs
-  assert.equal(isValidMetaPixelId(''), false);
-  assert.equal(isValidMetaPixelId('0000000000'), false);
-  assert.equal(isValidMetaPixelId('123456789012345'), true);
-  assert.equal(isValidAdSenseClient('ca-pub-0000000000000000'), false);
-  assert.equal(isValidAdSenseClient('ca-pub-1234567890123456'), true);
-});
-

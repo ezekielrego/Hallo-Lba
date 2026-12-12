@@ -1,10 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Code2,
   Download,
   ExternalLink,
-  Loader2,
   Lock,
   ShieldCheck,
   X,
@@ -78,15 +77,10 @@ export function DownloadModal({
 
   const [selectedPlatform, setSelectedPlatform] = useState<Platform>(resolveDefaultPlatform);
   const [started, setStarted] = useState(false);
-  const [isPreparingDownload, setIsPreparingDownload] = useState(false);
-  const [loadingProvider, setLoadingProvider] = useState<AuthProvider | null>(null);
-  const timersRef = useRef<number[]>([]);
 
   useEffect(() => {
     if (!app) return;
     setStarted(false);
-    setIsPreparingDownload(false);
-    setLoadingProvider(null);
     if (initialPlatform && app.platforms.includes(initialPlatform)) {
       setSelectedPlatform(initialPlatform);
     } else {
@@ -103,33 +97,12 @@ export function DownloadModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [app, onClose]);
 
-  useEffect(() => {
-    return () => {
-      timersRef.current.forEach((id) => window.clearTimeout(id));
-    };
-  }, []);
-
   if (!app) return null;
 
   const handleDownload = () => {
-    if (!user || isPreparingDownload) return;
-    setIsPreparingDownload(true);
-    const id = window.setTimeout(() => {
-      setIsPreparingDownload(false);
-      setStarted(true);
-      onConfirmDownload(app, selectedPlatform);
-    }, 320);
-    timersRef.current.push(id);
-  };
-
-  const handleProviderLogin = (providerId: AuthProvider) => {
-    if (loadingProvider) return;
-    setLoadingProvider(providerId);
-    const id = window.setTimeout(() => {
-      setLoadingProvider(null);
-      onLoginProvider(providerId);
-    }, 260);
-    timersRef.current.push(id);
+    if (!user) return;
+    setStarted(true);
+    onConfirmDownload(app, selectedPlatform);
   };
 
   return (
@@ -190,12 +163,11 @@ export function DownloadModal({
                   <button
                     key={platform}
                     type="button"
-                    disabled={isPreparingDownload}
                     onClick={() => {
                       setSelectedPlatform(platform);
                       setStarted(false);
                     }}
-                    className={`inline-flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold cursor-pointer disabled:opacity-60 ${
+                    className={`inline-flex items-center gap-2 rounded-md border px-3 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       active
                         ? 'border-orange-500 bg-orange-500 text-zinc-950'
                         : 'border-white/15 bg-white/[0.04] text-zinc-200 hover:border-white/35'
@@ -231,7 +203,7 @@ export function DownloadModal({
                   href={app.repoUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="btn-press inline-flex items-center gap-1.5 font-semibold text-orange-300 hover:text-orange-200 underline underline-offset-4"
+                  className="inline-flex items-center gap-1.5 font-semibold text-orange-300 hover:text-orange-200 underline underline-offset-4"
                 >
                   <span>Open Public Repo</span>
                   <ExternalLink className="h-3.5 w-3.5" />
@@ -263,27 +235,18 @@ export function DownloadModal({
                 the download button becomes clickable immediately.
               </p>
               <div className="mt-3 grid grid-cols-2 gap-2">
-                {LOGIN_PROVIDERS.map((provider) => {
-                  const isLoading = loadingProvider === provider.id;
-                  return (
-                    <button
-                      key={provider.id}
-                      type="button"
-                      disabled={loadingProvider !== null}
-                      aria-busy={isLoading}
-                      onClick={() => handleProviderLogin(provider.id)}
-                      aria-label={`Continue with ${provider.label}`}
-                      className={`flex h-9 items-center justify-center gap-2 rounded-md border px-3 text-xs font-semibold cursor-pointer disabled:opacity-65 disabled:cursor-wait ${provider.className}`}
-                    >
-                      {isLoading ? (
-                        <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
-                      ) : (
-                        provider.icon
-                      )}
-                      <span>{isLoading ? 'Signing in...' : provider.label}</span>
-                    </button>
-                  );
-                })}
+                {LOGIN_PROVIDERS.map((provider) => (
+                  <button
+                    key={provider.id}
+                    type="button"
+                    onClick={() => onLoginProvider(provider.id)}
+                    aria-label={`Continue with ${provider.label}`}
+                    className={`flex h-9 items-center justify-center gap-2 rounded-md border px-3 text-xs font-semibold transition-transform duration-150 active:scale-[0.99] cursor-pointer ${provider.className}`}
+                  >
+                    {provider.icon}
+                    <span>{provider.label}</span>
+                  </button>
+                ))}
               </div>
             </div>
           ) : (
@@ -309,13 +272,13 @@ export function DownloadModal({
             </div>
           )}
 
-          {/* Footer Controls: Setup Tutorial + Download Button */}
+          {/* Footer Controls: Setup Tutorial + Download Button (disabled while logged out) */}
           <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
             <a
               href={app.tutorialUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-press inline-flex h-10 items-center gap-2 rounded-md border border-white/25 px-4 text-xs font-semibold text-white hover:border-orange-500 hover:bg-orange-500/15"
+              className="inline-flex h-10 items-center gap-2 rounded-md border border-white/25 px-4 text-xs font-semibold text-white hover:border-orange-500 hover:bg-orange-500/15 transition-colors"
             >
               <YouTubeIcon className="h-4 w-4 text-orange-500" />
               <span>Setup Tutorial</span>
@@ -324,33 +287,26 @@ export function DownloadModal({
             <button
               key={user ? 'unlocked-download' : 'locked-download'}
               type="button"
-              disabled={!user || isPreparingDownload}
-              aria-busy={isPreparingDownload}
+              disabled={!user}
               onClick={handleDownload}
-              aria-disabled={!user || isPreparingDownload}
+              aria-disabled={!user}
               className={`inline-flex h-10 items-center gap-2 rounded-md px-5 text-xs font-bold tracking-wider uppercase ${
                 user
-                  ? isPreparingDownload
-                    ? 'bg-orange-400 text-zinc-950 cursor-wait opacity-85'
-                    : 'bg-orange-500 text-zinc-950 hover:bg-orange-400 cursor-pointer'
+                  ? 'bg-orange-500 text-zinc-950 hover:bg-orange-400 transition-colors cursor-pointer'
                   : 'border border-white/15 bg-white/[0.06] text-zinc-500 cursor-not-allowed'
               }`}
             >
-              {!user ? (
-                <Lock className="h-4 w-4" aria-hidden="true" />
-              ) : isPreparingDownload ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : (
+              {user ? (
                 <Download className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Lock className="h-4 w-4" aria-hidden="true" />
               )}
               <span>
                 {!user
                   ? `Download for ${selectedPlatform}`
-                  : isPreparingDownload
-                    ? `Preparing ${selectedPlatform}...`
-                    : started
-                      ? 'Download Again'
-                      : `Download for ${selectedPlatform}`}
+                  : started
+                    ? 'Download Again'
+                    : `Download for ${selectedPlatform}`}
               </span>
             </button>
           </div>

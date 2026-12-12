@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, LogOut, Mail, Trash2, X } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { LogOut, Mail, Trash2, X } from 'lucide-react';
 import { AppItem, Platform, UserSession } from '../types/app';
 import { BRAND_HANDLE } from '../data/apps';
 
@@ -38,16 +38,8 @@ export function PolicyModal({
   allApps,
   onSelectAppFromLibrary,
 }: PolicyModalProps) {
-  const [signingOut, setSigningOut] = useState(false);
-  const [clearing, setClearing] = useState(false);
-  const timersRef = useRef<number[]>([]);
-
   useEffect(() => {
-    if (!open) {
-      setSigningOut(false);
-      setClearing(false);
-      return;
-    }
+    if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -55,33 +47,7 @@ export function PolicyModal({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [open, onClose]);
 
-  useEffect(() => {
-    return () => {
-      timersRef.current.forEach((id) => window.clearTimeout(id));
-    };
-  }, []);
-
   if (!open) return null;
-
-  const handleSignOutClick = () => {
-    if (signingOut) return;
-    setSigningOut(true);
-    const id = window.setTimeout(() => {
-      setSigningOut(false);
-      onSignOut();
-    }, 220);
-    timersRef.current.push(id);
-  };
-
-  const handleClearClick = () => {
-    if (clearing) return;
-    setClearing(true);
-    const id = window.setTimeout(() => {
-      setClearing(false);
-      onClearDownloads();
-    }, 220);
-    timersRef.current.push(id);
-  };
 
   return (
     <div
@@ -130,17 +96,11 @@ export function PolicyModal({
                   </button>
                   <button
                     type="button"
-                    disabled={signingOut}
-                    aria-busy={signingOut}
-                    onClick={handleSignOutClick}
-                    className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:border-white/40 hover:text-white cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                    onClick={onSignOut}
+                    className="inline-flex items-center gap-1.5 rounded-md border border-white/15 px-3 py-1.5 text-xs font-semibold text-zinc-300 hover:border-white/40 hover:text-white cursor-pointer"
                   >
-                    {signingOut ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                    <span>{signingOut ? 'Signing out...' : 'Sign out'}</span>
+                    <LogOut className="h-3.5 w-3.5" />
+                    <span>Sign out</span>
                   </button>
                 </div>
               </>
@@ -173,17 +133,11 @@ export function PolicyModal({
               {savedDownloads.length > 0 && (
                 <button
                   type="button"
-                  disabled={clearing}
-                  aria-busy={clearing}
-                  onClick={handleClearClick}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-orange-400 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                  onClick={onClearDownloads}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-400 hover:text-orange-400 cursor-pointer"
                 >
-                  {clearing ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  <span>{clearing ? 'Clearing...' : 'Clear history'}</span>
+                  <Trash2 className="h-3.5 w-3.5" />
+                  <span>Clear history</span>
                 </button>
               )}
             </div>

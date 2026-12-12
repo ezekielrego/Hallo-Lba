@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Loader2, Lock, ShieldCheck, X } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { Lock, ShieldCheck, X } from 'lucide-react';
 import { AuthProvider } from '../types/app';
 import { BRAND_LOGO_URL, COMPANY_NAME } from '../data/apps';
 import {
@@ -28,25 +28,29 @@ const PROVIDERS: {
   {
     id: 'google',
     label: 'Continue with Google',
-    className: 'bg-white text-zinc-950 hover:bg-zinc-100 border-white',
+    className:
+      'bg-white text-zinc-950 hover:bg-zinc-100 border-white',
     icon: <GoogleIcon className="h-4 w-4 shrink-0" />,
   },
   {
     id: 'github',
     label: 'Continue with GitHub',
-    className: 'bg-[#1b1f23] text-white hover:bg-[#24292e] border-white/15',
+    className:
+      'bg-[#1b1f23] text-white hover:bg-[#24292e] border-white/15',
     icon: <GitHubIcon className="h-4 w-4 shrink-0" />,
   },
   {
     id: 'facebook',
     label: 'Continue with Facebook',
-    className: 'bg-[#1877F2] text-white hover:bg-[#166fe5] border-[#1877F2]',
+    className:
+      'bg-[#1877F2] text-white hover:bg-[#166fe5] border-[#1877F2]',
     icon: <FacebookIcon className="h-4 w-4 shrink-0" />,
   },
   {
     id: 'apple',
     label: 'Continue with Apple',
-    className: 'bg-black text-white hover:bg-zinc-900 border-white/25',
+    className:
+      'bg-black text-white hover:bg-zinc-900 border-white/25',
     icon: <AppleIcon className="h-4 w-4 shrink-0" />,
   },
 ];
@@ -77,7 +81,8 @@ function getHeadingCopy(reason: AuthReason, appTitle?: string) {
     default:
       return {
         title: `Sign in to ${COMPANY_NAME} APP LAB`,
-        subtitle: 'One-tap social sign-in—no passwords or manual forms required.',
+        subtitle:
+          'One-tap social sign-in—no passwords or manual forms required.',
       };
   }
 }
@@ -89,41 +94,18 @@ export function AuthModal({
   onClose,
   onSelectProvider,
 }: AuthModalProps) {
-  const [loadingProvider, setLoadingProvider] = useState<AuthProvider | null>(null);
-  const timerRef = useRef<number | null>(null);
-
   useEffect(() => {
-    if (!open) {
-      setLoadingProvider(null);
-      return;
-    }
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !loadingProvider) onClose();
+      if (e.key === 'Escape') onClose();
     };
     window.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-    };
-  }, [open, onClose, loadingProvider]);
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    };
-  }, []);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
 
   if (!open) return null;
 
   const { title, subtitle } = getHeadingCopy(reason, appTitle);
-
-  const handleProviderClick = (providerId: AuthProvider) => {
-    if (loadingProvider) return;
-    setLoadingProvider(providerId);
-    timerRef.current = window.setTimeout(() => {
-      setLoadingProvider(null);
-      onSelectProvider(providerId);
-    }, 260);
-  };
 
   return (
     <div
@@ -131,9 +113,7 @@ export function AuthModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="auth-modal-title"
-      onClick={() => {
-        if (!loadingProvider) onClose();
-      }}
+      onClick={onClose}
     >
       <div
         className="w-full max-w-md overflow-hidden rounded-xl border border-white/15 bg-[#121216] p-6 text-white shadow-2xl"
@@ -159,10 +139,9 @@ export function AuthModal({
 
           <button
             type="button"
-            disabled={Boolean(loadingProvider)}
             onClick={onClose}
             aria-label="Close login dialog"
-            className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white cursor-pointer disabled:opacity-40"
+            className="flex h-8 w-8 items-center justify-center rounded-full text-zinc-400 hover:bg-white/10 hover:text-white cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
@@ -170,33 +149,19 @@ export function AuthModal({
 
         <p className="mt-3 text-sm leading-relaxed text-zinc-300">{subtitle}</p>
 
-        {/* Social-Only OAuth Buttons with Loading State */}
+        {/* Social-Only OAuth Buttons (No Email / Password forms) */}
         <div className="mt-5 space-y-2.5">
-          {PROVIDERS.map((provider) => {
-            const isLoading = loadingProvider === provider.id;
-            const isAnyLoading = loadingProvider !== null;
-            return (
-              <button
-                key={provider.id}
-                type="button"
-                disabled={isAnyLoading}
-                aria-busy={isLoading}
-                onClick={() => handleProviderClick(provider.id)}
-                className={`flex h-11 w-full items-center justify-center gap-3 rounded-lg border px-4 text-sm font-semibold cursor-pointer disabled:opacity-65 disabled:cursor-wait ${provider.className}`}
-              >
-                {isLoading ? (
-                  <Loader2 className="h-4 w-4 shrink-0 animate-spin" aria-hidden="true" />
-                ) : (
-                  provider.icon
-                )}
-                <span>
-                  {isLoading
-                    ? `Connecting ${provider.id.charAt(0).toUpperCase() + provider.id.slice(1)}...`
-                    : provider.label}
-                </span>
-              </button>
-            );
-          })}
+          {PROVIDERS.map((provider) => (
+            <button
+              key={provider.id}
+              type="button"
+              onClick={() => onSelectProvider(provider.id)}
+              className={`flex h-11 w-full items-center justify-center gap-3 rounded-lg border px-4 text-sm font-semibold transition-transform duration-150 active:scale-[0.99] cursor-pointer ${provider.className}`}
+            >
+              {provider.icon}
+              <span>{provider.label}</span>
+            </button>
+          ))}
         </div>
 
         <div className="mt-5 flex items-start gap-2 rounded-lg border border-white/10 bg-black/40 p-3 text-xs text-zinc-400">

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ArrowLeft,
   Bell,
@@ -9,7 +9,6 @@ import {
   ExternalLink,
   HardDrive,
   Layers,
-  Loader2,
   Lock,
   ShieldCheck,
   Sparkles,
@@ -53,23 +52,6 @@ export function AppDetailsPage({
   onBackHome,
 }: AppDetailsPageProps) {
   const [imgError, setImgError] = useState(false);
-  const [notifyLoading, setNotifyLoading] = useState(false);
-  const notifyTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (notifyTimerRef.current !== null) window.clearTimeout(notifyTimerRef.current);
-    };
-  }, []);
-
-  const handleNotifyClick = () => {
-    if (notifyLoading) return;
-    setNotifyLoading(true);
-    notifyTimerRef.current = window.setTimeout(() => {
-      setNotifyLoading(false);
-      onToggleNotify(app);
-    }, 200);
-  };
 
   const relatedApps = allApps
     .filter((item) => item.id !== app.id && !item.isLocked)
@@ -242,29 +224,19 @@ export function AppDetailsPage({
               {app.isLocked ? (
                 <button
                   type="button"
-                  disabled={notifyLoading}
-                  aria-busy={notifyLoading}
-                  onClick={handleNotifyClick}
-                  className={`inline-flex h-11 items-center gap-2 rounded-md border bg-transparent px-6 text-sm font-bold tracking-wide transition-colors cursor-pointer disabled:opacity-70 disabled:cursor-wait ${
+                  onClick={() => onToggleNotify(app)}
+                  className={`inline-flex h-11 items-center gap-2 rounded-md border bg-transparent px-6 text-sm font-bold tracking-wide transition-colors cursor-pointer ${
                     isNotified
                       ? 'border-orange-400 text-orange-300 hover:bg-orange-500/10'
                       : 'border-orange-500/70 text-orange-400 hover:border-orange-400 hover:bg-orange-500/10'
                   }`}
                 >
-                  {notifyLoading ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  ) : isNotified ? (
+                  {isNotified ? (
                     <BellRing className="h-4 w-4" aria-hidden="true" />
                   ) : (
                     <Bell className="h-4 w-4" aria-hidden="true" />
                   )}
-                  <span>
-                    {notifyLoading
-                      ? 'Updating...'
-                      : isNotified
-                        ? 'NOTIFIED WHEN UNLOCKED'
-                        : 'GET NOTIFIED'}
-                  </span>
+                  <span>{isNotified ? 'NOTIFIED WHEN UNLOCKED' : 'GET NOTIFIED'}</span>
                 </button>
               ) : (
                 <button
@@ -281,7 +253,7 @@ export function AppDetailsPage({
                 href={app.tutorialUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-press inline-flex h-11 items-center gap-2 rounded-md border border-white/35 bg-black/45 px-5 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:border-orange-500 hover:bg-orange-500/20"
+                className="inline-flex h-11 items-center gap-2 rounded-md border border-white/35 bg-black/45 px-5 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:border-orange-500 hover:bg-orange-500/20"
               >
                 <YouTubeIcon className="h-4 w-4 text-orange-500" />
                 <span>Tutorials on YouTube</span>
@@ -471,8 +443,10 @@ export function AppDetailsPage({
           </aside>
         </div>
 
-        {/* Cleanly separated Ad Slot (renders nothing if unconfigured) */}
-        <AdSlot slotId="applab-details-mid" className="mt-8" />
+        {/* Cleanly separated Ad Slot */}
+        <div className="mt-8">
+          <AdSlot slotId="applab-details-mid" />
+        </div>
 
         {/* Related Software */}
         {relatedApps.length > 0 && (

@@ -10,18 +10,16 @@ interface HeroMediaProps {
 
 /**
  * Renders the hero visual stage on the right/background:
- * - High-priority poster <img> always present immediately (fast LCP, zero broken frames)
- * - Idle-deferred, viewport-aware <video> layer (uses `app.previewVideoUrl` or light
- *   320x180 atmospheric canvas stream that auto-pauses when offscreen/hidden)
+ * - High-res poster <img> always present immediately (fast LCP, zero broken frames)
+ * - Autoplaying <video> layer (uses `app.previewVideoUrl` if provided, or streams
+ *   an atmospheric theme-matched motion preview via canvas.captureStream)
  * - Graceful mute/unmute & play/pause controls
  */
 export function HeroMedia({ app, activeColor }: HeroMediaProps) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [isMuted, setIsMuted] = useState(true);
   const [isPlaying, setIsPlaying] = useState(true);
-  const [isVisible, setIsVisible] = useState(true);
   const [videoReady, setVideoReady] = useState(false);
   const [imageError, setImageError] = useState(false);
 
@@ -29,35 +27,7 @@ export function HeroMedia({ app, activeColor }: HeroMediaProps) {
     setImageError(false);
   }, [app.id]);
 
-  // Pause background animation when hero scrolls offscreen or tab is hidden
-  useEffect(() => {
-    const node = containerRef.current;
-    const onVisibilityChange = () => {
-      setIsVisible(!document.hidden);
-    };
-    document.addEventListener('visibilitychange', onVisibilityChange);
-
-    let observer: IntersectionObserver | null = null;
-    if (node && typeof IntersectionObserver !== 'undefined') {
-      observer = new IntersectionObserver(
-        (entries) => {
-          const entry = entries[0];
-          if (entry) {
-            setIsVisible(entry.isIntersecting && !document.hidden);
-          }
-        },
-        { threshold: 0.05 }
-      );
-      observer.observe(node);
-    }
-
-    return () => {
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-      observer?.disconnect();
-    };
-  }, []);
-
-  // Procedural ambient video stream + real previewVideoUrl support (deferred past LCP)
+  // Procedural ambient video stream + real previewVideoUrl support
   useEffect(() => {
     const video = videoRef.current;
     const canvas = canvasRef.current;
@@ -67,116 +37,96 @@ export function HeroMedia({ app, activeColor }: HeroMediaProps) {
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+    // If app provides a real MP4/WebM URL, try it first
     if (app.previewVideoUrl) {
       video.srcObject = null;
       video.src = app.previewVideoUrl;
       video.muted = isMuted;
-      if (isPlaying && isVisible && !prefersReducedMotion) {
+      if (isPlaying && !prefersReducedMotion) {
         video.play().catch(() => {});
-      } else {
-        video.pause();
       }
       return;
     }
 
-    if (prefersReducedMotion || !isPlaying || !isVisible || typeof canvas.captureStream !== 'function') {
+    // Otherwise synthesize a smooth 24fps atmospheric video stream on <video>
+    if (prefersReducedMotion || typeof canvas.captureStream !== 'function') {
+      setVideoReady(false);
       return;
     }
+
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const { r, g, b } = hexToRgb(activeColor);
+    const particles = Array.from({ length: 28 }, (_, idx) => ({
+      x: (idx * 73) % canvas.width,
+      y: (idx * 47) % canvas.height,
+      speed: 0.4 + (idx % 5) * 0.28,
+      radius: 1.5 + (idx % 3) * 1.1,
+      alpha: 0.25 + (idx % 4) * 0.14,
+    }));
 
     let rafId = 0;
-    let cancelled = false;
-    let idleTimer: number | null = null;
-    let idleCallbackId: number | null = null;
+    let tick = 0;
 
-    const startAmbientStream = () => {
-      if (cancelled) return;
-      const ctx = canvas.getContext('2d');
-      if (!ctx) return;
+    const drawFrame = () => {
+      tick += 0.02;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      const { r, g, b } = hexToRgb(activeColor);
-      const particles = Array.from({ length: 18 }, (_, idx) => ({
-        x: (idx * 53) % canvas.width,
-        y: (idx * 37) % canvas.height,
-        speed: 0.35 + (idx % 4) * 0.2,
-        radius: 1.2 + (idx % 3) * 0.8,
-        alpha: 0.24 + (idx % 4) * 0.12,
-      }));
+      // Soft sweeping atmospheric aura matching dominant color
+      const cx = canvas.width * (0.58 + Math.sin(tick * 0.6) * 0.08);
+      const cy = canvas.height * (0.42 + Math.cos(tick * 0.5) * 0.06);
+      const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, canvas.width * 0.52);
+      grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.26)`);
+      grad.addColorStop(0.55, `rgba(${r}, ${g}, ${b}, 0.08)`);
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      let tick = 0;
-      const drawFrame = () => {
-        if (cancelled) return;
-        tick += 0.02;
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-        const cx = canvas.width * (0.58 + Math.sin(tick * 0.6) * 0.08);
-        const cy = canvas.height * (0.42 + Math.cos(tick * 0.5) * 0.06);
-        const grad = ctx.createRadialGradient(cx, cy, 6, cx, cy, canvas.width * 0.52);
-        grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0.26)`);
-        grad.addColorStop(0.55, `rgba(${r}, ${g}, ${b}, 0.08)`);
-        grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        if (app.motionTheme === 'audio-spectrum') {
-          for (let i = 0; i < 18; i++) {
-            const barH = 12 + Math.sin(tick * 2.8 + i * 0.65) * 11;
-            ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.28)`;
-            ctx.fillRect(70 + i * 11, canvas.height * 0.66 - barH, 5, barH * 2);
-          }
-        } else {
-          for (const p of particles) {
-            p.y -= p.speed;
-            if (p.y < -6) p.y = canvas.height + 6;
-            ctx.beginPath();
-            ctx.arc(p.x + Math.sin(tick + p.y * 0.03) * 5, p.y, p.radius, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(${Math.min(255, r + 60)}, ${Math.min(255, g + 60)}, ${Math.min(255, b + 60)}, ${p.alpha})`;
-            ctx.fill();
-          }
+      // Theme-specific subtle kinetic accents (particles / horizon / audio bars)
+      if (app.motionTheme === 'audio-spectrum') {
+        for (let i = 0; i < 24; i++) {
+          const barH = 22 + Math.sin(tick * 2.8 + i * 0.65) * 20;
+          ctx.fillStyle = `rgba(${r}, ${g}, ${b}, 0.28)`;
+          ctx.fillRect(140 + i * 18, canvas.height * 0.66 - barH, 8, barH * 2);
         }
+      } else {
+        for (const p of particles) {
+          p.y -= p.speed;
+          if (p.y < -8) p.y = canvas.height + 8;
+          ctx.beginPath();
+          ctx.arc(p.x + Math.sin(tick + p.y * 0.02) * 8, p.y, p.radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${Math.min(255, r + 60)}, ${Math.min(255, g + 60)}, ${Math.min(255, b + 60)}, ${p.alpha})`;
+          ctx.fill();
+        }
+      }
 
+      if (isPlaying) {
         rafId = requestAnimationFrame(drawFrame);
-      };
-
-      drawFrame();
-
-      try {
-        const stream = canvas.captureStream(20);
-        video.src = '';
-        video.srcObject = stream;
-        video.muted = isMuted;
-        video
-          .play()
-          .then(() => {
-            if (!cancelled) setVideoReady(true);
-          })
-          .catch(() => {
-            if (!cancelled) setVideoReady(false);
-          });
-      } catch {
-        setVideoReady(false);
       }
     };
 
-    const winWithIdle = window as unknown as {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
+    drawFrame();
 
-    if (typeof winWithIdle.requestIdleCallback === 'function') {
-      idleCallbackId = winWithIdle.requestIdleCallback(startAmbientStream, { timeout: 300 });
-    } else {
-      idleTimer = window.setTimeout(startAmbientStream, 180);
+    try {
+      const stream = canvas.captureStream(24);
+      video.src = '';
+      video.srcObject = stream;
+      video.muted = isMuted;
+      if (isPlaying) {
+        video
+          .play()
+          .then(() => setVideoReady(true))
+          .catch(() => setVideoReady(false));
+      }
+    } catch {
+      setVideoReady(false);
     }
 
     return () => {
-      cancelled = true;
       cancelAnimationFrame(rafId);
-      if (idleTimer !== null) window.clearTimeout(idleTimer);
-      if (idleCallbackId !== null && typeof winWithIdle.cancelIdleCallback === 'function') {
-        winWithIdle.cancelIdleCallback(idleCallbackId);
-      }
     };
-  }, [app.id, app.previewVideoUrl, app.motionTheme, activeColor, isPlaying, isVisible, isMuted]);
+  }, [app.id, app.previewVideoUrl, app.motionTheme, activeColor, isPlaying, isMuted]);
 
   const togglePlay = () => {
     const video = videoRef.current;
@@ -201,12 +151,12 @@ export function HeroMedia({ app, activeColor }: HeroMediaProps) {
   };
 
   return (
-    <div ref={containerRef} className="pointer-events-none absolute inset-0 overflow-hidden">
-      {/* Lightweight offscreen synthesis canvas (320x180) */}
+    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      {/* Hidden offscreen synthesis canvas */}
       <canvas
         ref={canvasRef}
-        width={320}
-        height={180}
+        width={640}
+        height={360}
         className="hidden"
         aria-hidden="true"
       />
@@ -221,7 +171,6 @@ export function HeroMedia({ app, activeColor }: HeroMediaProps) {
               alt={`${app.title} showcase artwork`}
               referrerPolicy="no-referrer"
               loading="eager"
-              fetchPriority="high"
               decoding="async"
               onError={() => setImageError(true)}
               className="h-full w-full object-cover object-center transition-opacity duration-500 ease-out"
@@ -254,7 +203,7 @@ export function HeroMedia({ app, activeColor }: HeroMediaProps) {
       {/* Mobile legibility scrim */}
       <div className="absolute inset-0 bg-[#0a0a0a]/55 lg:hidden" />
 
-      {/* Full-width subtle readability & bottom fade */}
+      {/* Full-width subtle readability & bottom fade (never scoped to inner box, so zero vertical line) */}
       <div
         className="hidden lg:block absolute inset-0"
         style={{

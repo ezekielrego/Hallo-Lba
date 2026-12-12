@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { BellOff, CheckCircle2, Loader2, Mail, X } from 'lucide-react';
+import React, { useEffect } from 'react';
+import { BellOff, CheckCircle2, Mail, X } from 'lucide-react';
 import { UserSession } from '../types/app';
 import {
   BRAND_LOGO_URL,
@@ -30,14 +30,8 @@ export function WelcomeEmailModal({
   onClose,
   onToggleEmailSubscription,
 }: WelcomeEmailModalProps) {
-  const [updatingSub, setUpdatingSub] = useState(false);
-  const timerRef = useRef<number | null>(null);
-
   useEffect(() => {
-    if (!open) {
-      setUpdatingSub(false);
-      return;
-    }
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -45,24 +39,9 @@ export function WelcomeEmailModal({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    };
-  }, []);
-
   if (!open || !user) return null;
 
   const email = createWelcomeEmailPayload(user, COMPANY_NAME);
-
-  const handleToggleSub = () => {
-    if (updatingSub) return;
-    setUpdatingSub(true);
-    timerRef.current = window.setTimeout(() => {
-      setUpdatingSub(false);
-      onToggleEmailSubscription(!user.emailSubscribed);
-    }, 220);
-  };
 
   return (
     <div
@@ -209,19 +188,10 @@ export function WelcomeEmailModal({
 
                 <button
                   type="button"
-                  disabled={updatingSub}
-                  aria-busy={updatingSub}
-                  onClick={handleToggleSub}
-                  className="inline-flex items-center gap-1.5 font-semibold text-orange-400 underline underline-offset-4 hover:text-orange-300 cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                  onClick={() => onToggleEmailSubscription(!user.emailSubscribed)}
+                  className="font-semibold text-orange-400 underline underline-offset-4 hover:text-orange-300 cursor-pointer"
                 >
-                  {updatingSub && <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />}
-                  <span>
-                    {updatingSub
-                      ? 'Updating...'
-                      : user.emailSubscribed
-                        ? 'Unsubscribe from emails'
-                        : 'Re-subscribe'}
-                  </span>
+                  {user.emailSubscribed ? 'Unsubscribe from emails' : 'Re-subscribe'}
                 </button>
               </div>
 

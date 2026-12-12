@@ -2,46 +2,13 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import fs from 'fs';
 import path from 'path';
-import {defineConfig, loadEnv, HtmlTagDescriptor} from 'vite';
+import {defineConfig} from 'vite';
 
-export default defineConfig(({mode}) => {
-  const env = loadEnv(mode, process.cwd(), '');
-  const adSenseClient = env.VITE_ADSENSE_CLIENT?.trim() ?? '';
-  const metaDomainVerification = env.VITE_META_DOMAIN_VERIFICATION?.trim() ?? '';
-
+export default defineConfig(() => {
   return {
     plugins: [
       react(),
       tailwindcss(),
-      // Inject AdSense & Meta Ads domain verification meta tags only when configured
-      {
-        name: 'inject-ad-meta-tags',
-        transformIndexHtml() {
-          const tags: HtmlTagDescriptor[] = [];
-          if (
-            adSenseClient &&
-            /^ca-pub-\d{10,20}$/.test(adSenseClient) &&
-            adSenseClient !== 'ca-pub-0000000000000000'
-          ) {
-            tags.push({
-              tag: 'meta',
-              attrs: {name: 'google-adsense-account', content: adSenseClient},
-              injectTo: 'head',
-            });
-          }
-          if (metaDomainVerification) {
-            tags.push({
-              tag: 'meta',
-              attrs: {
-                name: 'facebook-domain-verification',
-                content: metaDomainVerification,
-              },
-              injectTo: 'head',
-            });
-          }
-          return tags;
-        },
-      },
       // Copies src/assets into dist/ so root-relative URLs like
       // "/src/assets/images/..." (e.g. generate_image output) still resolve
       // in production builds. Do not remove.
@@ -61,23 +28,6 @@ export default defineConfig(({mode}) => {
         },
       },
     ],
-    build: {
-      target: 'es2020',
-      cssCodeSplit: true,
-      modulePreload: {polyfill: false},
-      rollupOptions: {
-        output: {
-          manualChunks(id) {
-            if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
-              return 'vendor-react';
-            }
-            if (id.includes('node_modules/lucide-react')) {
-              return 'vendor-icons';
-            }
-          },
-        },
-      },
-    },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),

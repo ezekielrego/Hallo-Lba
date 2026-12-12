@@ -3,15 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, {
-  lazy,
-  Suspense,
-  useCallback,
-  useDeferredValue,
-  useEffect,
-  useMemo,
-  useState,
-} from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Mail, X } from 'lucide-react';
 import { APPS_CATALOG, BRAND_HANDLE } from './data/apps';
 import {
@@ -36,58 +28,20 @@ import {
   ROUTE_META,
 } from './utils/routes';
 import { sampleDominantColor } from './utils/colorExtractor';
-import { syncMetaPixel, trackMetaEvent } from './utils/adScripts';
 import { Navbar } from './components/Navbar';
 import { HeroStage } from './components/HeroStage';
 import { AppShelf } from './components/AppShelf';
 import { AdSlot } from './components/AdSlot';
-import { AppCardSkeleton } from './components/AppCard';
+import { BrowseAllPage } from './components/BrowseAllPage';
+import { AppDetailsPage } from './components/AppDetailsPage';
+import { LegalPageView } from './components/LegalPageView';
+import { DownloadModal } from './components/DownloadModal';
+import { PolicyModal, SavedDownloadRecord } from './components/PolicyModal';
+import { AuthModal, AuthReason } from './components/AuthModal';
+import { DonateModal } from './components/DonateModal';
+import { WelcomeEmailModal } from './components/WelcomeEmailModal';
+import { CookieBanner } from './components/CookieBanner';
 import { Footer } from './components/Footer';
-import type { SavedDownloadRecord } from './components/PolicyModal';
-import type { AuthReason } from './components/AuthModal';
-
-const DownloadModal = lazy(() =>
-  import('./components/DownloadModal').then((m) => ({ default: m.DownloadModal }))
-);
-const PolicyModal = lazy(() =>
-  import('./components/PolicyModal').then((m) => ({ default: m.PolicyModal }))
-);
-const AuthModal = lazy(() =>
-  import('./components/AuthModal').then((m) => ({ default: m.AuthModal }))
-);
-const DonateModal = lazy(() =>
-  import('./components/DonateModal').then((m) => ({ default: m.DonateModal }))
-);
-const WelcomeEmailModal = lazy(() =>
-  import('./components/WelcomeEmailModal').then((m) => ({ default: m.WelcomeEmailModal }))
-);
-const CookieBanner = lazy(() =>
-  import('./components/CookieBanner').then((m) => ({ default: m.CookieBanner }))
-);
-
-const BrowseAllPage = lazy(() =>
-  import('./components/BrowseAllPage').then((m) => ({ default: m.BrowseAllPage }))
-);
-const AppDetailsPage = lazy(() =>
-  import('./components/AppDetailsPage').then((m) => ({ default: m.AppDetailsPage }))
-);
-const LegalPageView = lazy(() =>
-  import('./components/LegalPageView').then((m) => ({ default: m.LegalPageView }))
-);
-
-function RouteSkeletonFallback() {
-  return (
-    <div className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-6 lg:px-10">
-      <div className="skeleton-shimmer h-9 w-64 rounded-md bg-white/[0.06]" />
-      <div className="skeleton-shimmer mt-3 h-4 w-96 max-w-full rounded bg-white/[0.05]" />
-      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {Array.from({ length: 8 }).map((_, idx) => (
-          <AppCardSkeleton key={idx} fullWidth />
-        ))}
-      </div>
-    </div>
-  );
-}
 
 const STORAGE_DOWNLOADS = 'applab_saved_downloads_v1';
 const STORAGE_USER = 'applab_user_session_v1';
@@ -209,57 +163,21 @@ export default function App() {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
-  // Extract dominant color via offscreen Canvas during browser idle time so LCP image loads first
+  // Extract dominant color via offscreen Canvas whenever selectedApp changes
   useEffect(() => {
     let cancelled = false;
-    let timer: number | null = null;
-    let idleId: number | null = null;
     setActiveColor(selectedApp.dominantColor);
 
-    const runSample = () => {
-      sampleDominantColor(selectedApp.heroImage, selectedApp.dominantColor).then((sampled) => {
-        if (!cancelled && sampled) {
-          setActiveColor(sampled);
-        }
-      });
-    };
-
-    const winWithIdle = window as unknown as {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-
-    if (typeof winWithIdle.requestIdleCallback === 'function') {
-      idleId = winWithIdle.requestIdleCallback(runSample, { timeout: 350 });
-    } else {
-      timer = window.setTimeout(runSample, 120);
-    }
+    sampleDominantColor(selectedApp.heroImage, selectedApp.dominantColor).then((sampled) => {
+      if (!cancelled && sampled) {
+        setActiveColor(sampled);
+      }
+    });
 
     return () => {
       cancelled = true;
-      if (timer !== null) window.clearTimeout(timer);
-      if (idleId !== null && typeof winWithIdle.cancelIdleCallback === 'function') {
-        winWithIdle.cancelIdleCallback(idleId);
-      }
     };
   }, [selectedApp]);
-
-  // Sync Meta Pixel & Meta Domain Verification tag when configured and consented
-  useEffect(() => {
-    syncMetaPixel(cookieConsent !== 'essential');
-  }, [cookieConsent]);
-
-  // Track Meta Pixel navigation & software detail impressions when Pixel is configured
-  useEffect(() => {
-    trackMetaEvent('PageView');
-    if (currentRoute === 'app-detail') {
-      trackMetaEvent('ViewContent', {
-        content_name: selectedApp.title,
-        content_category: selectedApp.category,
-        content_ids: [selectedApp.id],
-      });
-    }
-  }, [currentRoute, selectedApp]);
 
   // Dynamic SEO title, meta descriptions, canonical URL & Schema.org JSON-LD per route / app
   useEffect(() => {
@@ -358,19 +276,17 @@ export default function App() {
     []
   );
 
-  const deferredSearchQuery = useDeferredValue(searchQuery);
-
   const filteredApps = useMemo(
     () =>
       filterApps(
         APPS_CATALOG,
-        deferredSearchQuery,
+        searchQuery,
         activeNav,
         platformFilter,
         collectionFilter,
         genreFilter
       ),
-    [deferredSearchQuery, activeNav, platformFilter, collectionFilter, genreFilter]
+    [searchQuery, activeNav, platformFilter, collectionFilter, genreFilter]
   );
 
   const { featured, trending } = useMemo(
@@ -455,16 +371,9 @@ export default function App() {
       });
       return;
     }
-    setNotifiedAppIds((prev) => {
-      const exists = prev.includes(app.id);
-      if (!exists) {
-        trackMetaEvent('Lead', {
-          content_name: app.title,
-          content_category: 'Locked Release Alert',
-        });
-      }
-      return exists ? prev.filter((id) => id !== app.id) : [...prev, app.id];
-    });
+    setNotifiedAppIds((prev) =>
+      prev.includes(app.id) ? prev.filter((id) => id !== app.id) : [...prev, app.id]
+    );
   };
 
   const handleSocialLogin = (provider: AuthProvider) => {
@@ -480,7 +389,6 @@ export default function App() {
     };
     setUser(newSession);
     setWelcomeToastVisible(true);
-    trackMetaEvent('CompleteRegistration', { content_name: providerLabel });
 
     const pending = authModalState.pending;
     setAuthModalState({ open: false, reason: 'signin', pending: null });
@@ -497,11 +405,6 @@ export default function App() {
   };
 
   const handleConfirmDownload = (app: AppItem, platform: Platform) => {
-    trackMetaEvent('Lead', {
-      content_name: app.title,
-      content_category: `${app.category} (${platform})`,
-    });
-
     const entry: SavedDownloadRecord = {
       appId: app.id,
       title: app.title,
@@ -604,56 +507,50 @@ export default function App() {
 
       <main className="flex-1 bg-[#0a0a0a]">
         {isLegalPage(currentRoute) ? (
-          <Suspense fallback={<RouteSkeletonFallback />}>
-            <LegalPageView
-              page={currentRoute}
-              onNavigate={navigateTo}
-              adCookiesAllowed={cookieConsent !== 'essential'}
-              onToggleAdCookies={(allowed) => setCookieConsent(allowed ? 'all' : 'essential')}
-            />
-          </Suspense>
+          <LegalPageView
+            page={currentRoute}
+            onNavigate={navigateTo}
+            adCookiesAllowed={cookieConsent !== 'essential'}
+            onToggleAdCookies={(allowed) => setCookieConsent(allowed ? 'all' : 'essential')}
+          />
         ) : currentRoute === 'app-detail' ? (
-          <Suspense fallback={<RouteSkeletonFallback />}>
-            <AppDetailsPage
-              app={selectedApp}
-              activeColor={activeColor}
-              allApps={APPS_CATALOG}
-              user={user}
-              isNotified={notifiedAppIds.includes(selectedApp.id)}
-              notifiedAppIds={notifiedAppIds}
-              onOpenDownload={handleOpenDownload}
-              onToggleNotify={handleToggleNotify}
-              onOpenRepo={handleOpenRepo}
-              onViewAppDetails={navigateToAppDetails}
-              onBrowseAll={() => navigateTo('browse')}
-              onBackHome={() => navigateTo('home')}
-            />
-          </Suspense>
+          <AppDetailsPage
+            app={selectedApp}
+            activeColor={activeColor}
+            allApps={APPS_CATALOG}
+            user={user}
+            isNotified={notifiedAppIds.includes(selectedApp.id)}
+            notifiedAppIds={notifiedAppIds}
+            onOpenDownload={handleOpenDownload}
+            onToggleNotify={handleToggleNotify}
+            onOpenRepo={handleOpenRepo}
+            onViewAppDetails={navigateToAppDetails}
+            onBrowseAll={() => navigateTo('browse')}
+            onBackHome={() => navigateTo('home')}
+          />
         ) : currentRoute === 'browse' ? (
-          <Suspense fallback={<RouteSkeletonFallback />}>
-            <BrowseAllPage
-              apps={filteredApps}
-              allAppsCount={APPS_CATALOG.length}
-              selectedAppId={selectedApp.id}
-              notifiedAppIds={notifiedAppIds}
-              activeNav={activeNav}
-              collectionFilter={collectionFilter}
-              platformFilter={platformFilter}
-              searchQuery={searchQuery}
-              onChangeNav={(nav) => {
-                setActiveNav(nav);
-                setGenreFilter('');
-              }}
-              onChangeCollection={setCollectionFilter}
-              onChangePlatform={setPlatformFilter}
-              onResetFilters={resetFilters}
-              onSelectApp={handleSelectApp}
-              onDownloadApp={(app) => handleOpenDownload(app)}
-              onToggleNotify={handleToggleNotify}
-              onViewDetails={navigateToAppDetails}
-              onBackHome={() => navigateTo('home')}
-            />
-          </Suspense>
+          <BrowseAllPage
+            apps={filteredApps}
+            allAppsCount={APPS_CATALOG.length}
+            selectedAppId={selectedApp.id}
+            notifiedAppIds={notifiedAppIds}
+            activeNav={activeNav}
+            collectionFilter={collectionFilter}
+            platformFilter={platformFilter}
+            searchQuery={searchQuery}
+            onChangeNav={(nav) => {
+              setActiveNav(nav);
+              setGenreFilter('');
+            }}
+            onChangeCollection={setCollectionFilter}
+            onChangePlatform={setPlatformFilter}
+            onResetFilters={resetFilters}
+            onSelectApp={handleSelectApp}
+            onDownloadApp={(app) => handleOpenDownload(app)}
+            onToggleNotify={handleToggleNotify}
+            onViewDetails={navigateToAppDetails}
+            onBackHome={() => navigateTo('home')}
+          />
         ) : (
           <>
             {/* Top Hero Stage with Dynamic Dominant-Color Ambient Glow */}
@@ -764,11 +661,8 @@ export default function App() {
                     }}
                   />
 
-                  {/* Conditional Ad Slot: renders nothing when no ads, creators, or house promos are set */}
-                  <AdSlot
-                    slotId="applab-mid-leaderboard"
-                    personalizedAds={cookieConsent !== 'essential'}
-                  />
+                  {/* CLS-safe AdSense Banner cleanly separated between shelves */}
+                  <AdSlot slotId="applab-mid-leaderboard" />
 
                   <AppShelf
                     id="trending-apps"
@@ -797,75 +691,63 @@ export default function App() {
         onNavigateRoute={navigateTo}
       />
 
-      <Suspense fallback={null}>
-        {downloadTarget && (
-          <DownloadModal
-            key={downloadTarget.app.id}
-            app={downloadTarget.app}
-            initialPlatform={downloadTarget.platform}
-            user={user}
-            onClose={() => setDownloadTarget(null)}
-            onConfirmDownload={handleConfirmDownload}
-            onLoginProvider={handleSocialLogin}
-          />
-        )}
+      <DownloadModal
+        key={downloadTarget?.app.id ?? 'download-modal-closed'}
+        app={downloadTarget?.app ?? null}
+        initialPlatform={downloadTarget?.platform}
+        user={user}
+        onClose={() => setDownloadTarget(null)}
+        onConfirmDownload={handleConfirmDownload}
+        onLoginProvider={handleSocialLogin}
+      />
 
-        {authModalState.open && (
-          <AuthModal
-            open={authModalState.open}
-            reason={authModalState.reason}
-            appTitle={pendingAppTitle}
-            onClose={() => setAuthModalState({ open: false, reason: 'signin', pending: null })}
-            onSelectProvider={handleSocialLogin}
-          />
-        )}
+      <AuthModal
+        open={authModalState.open}
+        reason={authModalState.reason}
+        appTitle={pendingAppTitle}
+        onClose={() => setAuthModalState({ open: false, reason: 'signin', pending: null })}
+        onSelectProvider={handleSocialLogin}
+      />
 
-        {donateOpen && <DonateModal open={donateOpen} onClose={() => setDonateOpen(false)} />}
+      <DonateModal open={donateOpen} onClose={() => setDonateOpen(false)} />
 
-        {welcomeEmailOpen && (
-          <WelcomeEmailModal
-            open={welcomeEmailOpen}
-            user={user}
-            onClose={() => setWelcomeEmailOpen(false)}
-            onToggleEmailSubscription={(subscribed) => {
-              setUser((prev) => (prev ? { ...prev, emailSubscribed: subscribed } : null));
-            }}
-          />
-        )}
+      <WelcomeEmailModal
+        open={welcomeEmailOpen}
+        user={user}
+        onClose={() => setWelcomeEmailOpen(false)}
+        onToggleEmailSubscription={(subscribed) => {
+          setUser((prev) => (prev ? { ...prev, emailSubscribed: subscribed } : null));
+        }}
+      />
 
-        {accountModalOpen && (
-          <PolicyModal
-            open={accountModalOpen}
-            onClose={() => setAccountModalOpen(false)}
-            user={user}
-            onSignOut={() => {
-              setUser(null);
-              setWelcomeToastVisible(false);
-            }}
-            onOpenAuth={() =>
-              setAuthModalState({ open: true, reason: 'signin', pending: { type: 'signin' } })
-            }
-            onOpenWelcomeEmail={() => {
-              setAccountModalOpen(false);
-              setWelcomeEmailOpen(true);
-            }}
-            savedDownloads={savedDownloads}
-            onClearDownloads={() => setSavedDownloads([])}
-            notifiedAppIds={notifiedAppIds}
-            allApps={APPS_CATALOG}
-            onSelectAppFromLibrary={handleSelectApp}
-          />
-        )}
+      <PolicyModal
+        open={accountModalOpen}
+        onClose={() => setAccountModalOpen(false)}
+        user={user}
+        onSignOut={() => {
+          setUser(null);
+          setWelcomeToastVisible(false);
+        }}
+        onOpenAuth={() =>
+          setAuthModalState({ open: true, reason: 'signin', pending: { type: 'signin' } })
+        }
+        onOpenWelcomeEmail={() => {
+          setAccountModalOpen(false);
+          setWelcomeEmailOpen(true);
+        }}
+        savedDownloads={savedDownloads}
+        onClearDownloads={() => setSavedDownloads([])}
+        notifiedAppIds={notifiedAppIds}
+        allApps={APPS_CATALOG}
+        onSelectAppFromLibrary={handleSelectApp}
+      />
 
-        {cookieConsent === 'unset' && (
-          <CookieBanner
-            visible={cookieConsent === 'unset'}
-            onAcceptAll={() => setCookieConsent('all')}
-            onEssentialOnly={() => setCookieConsent('essential')}
-            onOpenCookiePolicy={() => navigateTo('cookies')}
-          />
-        )}
-      </Suspense>
+      <CookieBanner
+        visible={cookieConsent === 'unset'}
+        onAcceptAll={() => setCookieConsent('all')}
+        onEssentialOnly={() => setCookieConsent('essential')}
+        onOpenCookiePolicy={() => navigateTo('cookies')}
+      />
     </div>
   );
 }

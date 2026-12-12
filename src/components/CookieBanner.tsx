@@ -1,5 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import React from 'react';
 
 interface CookieBannerProps {
   visible: boolean;
@@ -14,29 +13,7 @@ export function CookieBanner({
   onEssentialOnly,
   onOpenCookiePolicy,
 }: CookieBannerProps) {
-  const [savingChoice, setSavingChoice] = useState<'all' | 'essential' | null>(null);
-  const timerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    };
-  }, []);
-
   if (!visible) return null;
-
-  const handleChoose = (choice: 'all' | 'essential') => {
-    if (savingChoice) return;
-    setSavingChoice(choice);
-    timerRef.current = window.setTimeout(() => {
-      setSavingChoice(null);
-      if (choice === 'all') {
-        onAcceptAll();
-      } else {
-        onEssentialOnly();
-      }
-    }, 180);
-  };
 
   return (
     <div
@@ -62,27 +39,17 @@ export function CookieBanner({
         <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
-            disabled={savingChoice !== null}
-            aria-busy={savingChoice === 'essential'}
-            onClick={() => handleChoose('essential')}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-white/20 px-3 text-[11px] font-semibold text-zinc-200 hover:border-white/40 hover:text-white cursor-pointer disabled:opacity-65 disabled:cursor-wait"
+            onClick={onEssentialOnly}
+            className="h-8 rounded-md border border-white/20 px-3 text-[11px] font-semibold text-zinc-200 hover:border-white/40 hover:text-white cursor-pointer"
           >
-            {savingChoice === 'essential' && (
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-            )}
-            <span>{savingChoice === 'essential' ? 'Saving...' : 'Essential Only'}</span>
+            Essential Only
           </button>
           <button
             type="button"
-            disabled={savingChoice !== null}
-            aria-busy={savingChoice === 'all'}
-            onClick={() => handleChoose('all')}
-            className="inline-flex h-8 items-center gap-1.5 rounded-md bg-orange-500 px-3.5 text-[11px] font-bold text-zinc-950 hover:bg-orange-400 cursor-pointer disabled:opacity-75 disabled:cursor-wait"
+            onClick={onAcceptAll}
+            className="h-8 rounded-md bg-orange-500 px-3.5 text-[11px] font-bold text-zinc-950 hover:bg-orange-400 cursor-pointer"
           >
-            {savingChoice === 'all' && (
-              <Loader2 className="h-3 w-3 animate-spin" aria-hidden="true" />
-            )}
-            <span>{savingChoice === 'all' ? 'Saving...' : 'Accept All'}</span>
+            Accept All
           </button>
         </div>
       </div>

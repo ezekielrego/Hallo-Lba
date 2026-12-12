@@ -1,5 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, CheckCircle2, FileText, Loader2, Mail, ShieldCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, CheckCircle2, FileText, Mail, ShieldCheck } from 'lucide-react';
 import {
   BRAND_HANDLE,
   BRAND_LOGO_URL,
@@ -38,32 +38,19 @@ export function LegalPageView({
   const [contactTopic, setContactTopic] = useState('General Support');
   const [contactMessage, setContactMessage] = useState('');
   const [contactError, setContactError] = useState('');
-  const [isSending, setIsSending] = useState(false);
   const [contactSent, setContactSent] = useState(false);
-  const sendTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    return () => {
-      if (sendTimerRef.current !== null) window.clearTimeout(sendTimerRef.current);
-    };
-  }, []);
 
   const activeLabel =
     LEGAL_NAV_ITEMS.find((item) => item.id === page)?.label ?? 'Information';
 
   const handleSubmitContact = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isSending) return;
     if (!contactName.trim() || !contactEmail.trim() || !contactMessage.trim()) {
       setContactError('Please complete your name, email address, and message.');
       return;
     }
     setContactError('');
-    setIsSending(true);
-    sendTimerRef.current = window.setTimeout(() => {
-      setIsSending(false);
-      setContactSent(true);
-    }, 320);
+    setContactSent(true);
   };
 
   return (
@@ -91,7 +78,7 @@ export function LegalPageView({
             e.preventDefault();
             onNavigate('home');
           }}
-          className="btn-press inline-flex h-9 items-center gap-2 rounded-md border border-white/15 bg-transparent px-4 text-xs font-semibold text-zinc-200 hover:border-orange-400 hover:text-white transition-colors"
+          className="inline-flex h-9 items-center gap-2 rounded-md border border-white/15 bg-transparent px-4 text-xs font-semibold text-zinc-200 hover:border-orange-400 hover:text-white transition-colors"
         >
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Back to Storefront</span>
@@ -229,11 +216,12 @@ export function LegalPageView({
               </section>
 
               <section className="space-y-2.5">
-                <h2 className="text-lg font-bold text-white">2. Google AdSense, Meta Ads &amp; Advertising Cookies</h2>
+                <h2 className="text-lg font-bold text-white">2. Google AdSense &amp; Third-Party Advertising Cookies</h2>
                 <p>
-                  When active, third-party advertising partners—including Google AdSense and Meta Ads
-                  (Meta Pixel)—may use cookies or local event signals to measure campaign performance
-                  and serve relevant ads based on visits to {BRAND_HANDLE} or other websites.
+                  Third-party vendors, including Google, use cookies to serve ads based on a
+                  user&apos;s prior visits to {BRAND_HANDLE} or other websites across the Internet.
+                  Google&apos;s use of advertising cookies enables it and its partners to serve ads
+                  tailored to your interests.
                 </p>
                 <p>
                   Users may opt out of personalized advertising at any time by visiting{' '}
@@ -456,9 +444,9 @@ export function LegalPageView({
 
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-white/15 bg-black/40 p-5">
                 <div>
-                  <p className="text-base font-bold text-white">Advertising, AdSense &amp; Meta Pixel Cookies</p>
+                  <p className="text-base font-bold text-white">Advertising &amp; AdSense Cookies</p>
                   <p className="mt-0.5 text-xs text-zinc-400">
-                    Manage whether Google AdSense and Meta Ads measurement may use cookies and conversion events.
+                    Manage whether Google AdSense partners may use cookies for personalized ads.
                   </p>
                 </div>
                 <button
@@ -588,12 +576,9 @@ export function LegalPageView({
 
                   <button
                     type="submit"
-                    disabled={isSending}
-                    aria-busy={isSending}
-                    className="inline-flex h-10 items-center gap-2 rounded-lg bg-orange-500 px-6 text-xs font-bold uppercase tracking-wider text-zinc-950 hover:bg-orange-400 cursor-pointer disabled:opacity-75 disabled:cursor-wait"
+                    className="h-10 rounded-lg bg-orange-500 px-6 text-xs font-bold uppercase tracking-wider text-zinc-950 hover:bg-orange-400 cursor-pointer"
                   >
-                    {isSending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
-                    <span>{isSending ? 'Sending...' : 'Send Message'}</span>
+                    Send Message
                   </button>
                 </form>
               )}

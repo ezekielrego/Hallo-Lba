@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import {
   Bell,
   BellRing,
@@ -7,7 +7,6 @@ import {
   Code2,
   Download,
   Info,
-  Loader2,
   Lock,
   Star,
 } from 'lucide-react';
@@ -40,24 +39,7 @@ export function HeroStage({
   onOpenRepo,
   onViewDetails,
 }: HeroStageProps) {
-  const [notifyLoading, setNotifyLoading] = useState(false);
-  const timerRef = useRef<number | null>(null);
   const currentIndex = heroApps.findIndex((item) => item.id === app.id);
-
-  useEffect(() => {
-    return () => {
-      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    };
-  }, []);
-
-  const handleNotifyClick = () => {
-    if (notifyLoading) return;
-    setNotifyLoading(true);
-    timerRef.current = window.setTimeout(() => {
-      setNotifyLoading(false);
-      onToggleNotify(app);
-    }, 200);
-  };
 
   const cycleHero = (delta: number) => {
     if (heroApps.length === 0) return;
@@ -152,35 +134,25 @@ export function HeroStage({
             {app.isLocked ? (
               <button
                 type="button"
-                disabled={notifyLoading}
-                aria-busy={notifyLoading}
-                onClick={handleNotifyClick}
-                className={`inline-flex h-10 sm:h-11 items-center gap-2 rounded-md border bg-transparent px-6 text-sm font-bold tracking-wide transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:opacity-70 disabled:cursor-wait focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 ${
+                onClick={() => onToggleNotify(app)}
+                className={`inline-flex h-10 sm:h-11 items-center gap-2 rounded-md border bg-transparent px-6 text-sm font-bold tracking-wide transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-400 ${
                   isNotified
                     ? 'border-orange-400 text-orange-300 hover:bg-orange-500/10'
                     : 'border-orange-500/70 text-orange-400 hover:border-orange-400 hover:bg-orange-500/10'
                 }`}
               >
-                {notifyLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : isNotified ? (
+                {isNotified ? (
                   <BellRing className="h-4 w-4" aria-hidden="true" />
                 ) : (
                   <Bell className="h-4 w-4" aria-hidden="true" />
                 )}
-                <span>
-                  {notifyLoading
-                    ? 'Updating...'
-                    : isNotified
-                      ? 'NOTIFIED WHEN UNLOCKED'
-                      : 'GET NOTIFIED'}
-                </span>
+                <span>{isNotified ? 'NOTIFIED WHEN UNLOCKED' : 'GET NOTIFIED'}</span>
               </button>
             ) : (
               <button
                 type="button"
                 onClick={() => onOpenDownload(app)}
-                className="inline-flex h-10 sm:h-11 items-center gap-2 rounded-md bg-white px-6 text-sm font-bold tracking-wide text-zinc-950 transition-transform duration-150 hover:bg-zinc-200 whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className="inline-flex h-10 sm:h-11 items-center gap-2 rounded-md bg-white px-6 text-sm font-bold tracking-wide text-zinc-950 transition-transform duration-150 hover:bg-zinc-200 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
                 <span>DOWNLOAD FREE</span>
@@ -193,7 +165,7 @@ export function HeroStage({
                 e.preventDefault();
                 onViewDetails(app);
               }}
-              className="btn-press inline-flex h-10 sm:h-11 items-center gap-2 rounded-md border border-white/35 bg-black/45 px-5 text-sm font-semibold text-white backdrop-blur-sm transition-colors duration-150 hover:border-orange-500 hover:bg-orange-500/20 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+              className="inline-flex h-10 sm:h-11 items-center gap-2 rounded-md border border-white/35 bg-black/45 px-5 text-sm font-semibold text-white backdrop-blur-sm transition-colors duration-150 hover:border-orange-500 hover:bg-orange-500/20 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
             >
               <Info className="h-4 w-4 text-orange-400" aria-hidden="true" />
               <span>View Details</span>
@@ -203,7 +175,7 @@ export function HeroStage({
               href={app.tutorialUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-press inline-flex h-10 sm:h-11 items-center gap-2 rounded-md border border-white/35 bg-black/45 px-5 text-sm font-semibold text-white backdrop-blur-sm transition-colors duration-150 hover:border-orange-500 hover:bg-orange-500/20 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
+              className="inline-flex h-10 sm:h-11 items-center gap-2 rounded-md border border-white/35 bg-black/45 px-5 text-sm font-semibold text-white backdrop-blur-sm transition-colors duration-150 hover:border-orange-500 hover:bg-orange-500/20 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500"
             >
               <YouTubeIcon className="h-4 w-4 text-orange-500" />
               <span>Tutorials on YouTube</span>
