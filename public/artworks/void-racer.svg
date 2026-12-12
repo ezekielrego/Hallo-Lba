@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#140726"/>
+      <stop offset="50%" stop-color="#310d4e"/>
+      <stop offset="100%" stop-color="#0b1736"/>
+    </linearGradient>
+    <radialGradient id="nebula" cx="50%" cy="32%" r="45%">
+      <stop offset="0%" stop-color="#e879f9" stop-opacity="0.6"/>
+      <stop offset="100%" stop-color="#140726" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <rect width="800" height="450" fill="url(#nebula)"/>
+  <!-- Sun disc -->
+  <circle cx="400" cy="155" r="76" fill="#f0abfc" opacity="0.35"/>
+  <!-- Twisting anti-grav orbital ribbon -->
+  <path d="M0 450 Q260 290 365 215 L435 215 Q540 290 800 450 Z" fill="#13092b" stroke="#e879f9" stroke-width="3"/>
+  <path d="M120 450 Q310 300 385 215" fill="none" stroke="#38bdf8" stroke-width="4"/>
+  <path d="M680 450 Q490 300 415 215" fill="none" stroke="#38bdf8" stroke-width="4"/>
+  <!-- Anti-grav racer -->
+  <g transform="translate(320, 290)">
+    <polygon points="80,0 145,75 80,60 15,75" fill="#1e293b" stroke="#38bdf8" stroke-width="2.5"/>
+    <polygon points="80,10 100,45 80,40 60,45" fill="#f0abfc"/>
+    <ellipse cx="45" cy="72" rx="14" ry="6" fill="#38bdf8"/>
+    <ellipse cx="115" cy="72" rx="14" ry="6" fill="#38bdf8"/>
+  </g>
+</svg>

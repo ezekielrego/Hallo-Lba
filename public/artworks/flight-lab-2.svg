@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <linearGradient id="altSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#0284c7"/>
+      <stop offset="55%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#bae6fd"/>
+    </linearGradient>
+    <radialGradient id="sun" cx="76%" cy="28%" r="35%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/>
+      <stop offset="40%" stop-color="#e0f2fe" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#altSky)"/>
+  <rect width="800" height="450" fill="url(#sun)"/>
+  <!-- Mountain silhouettes -->
+  <path d="M0 450 L0 360 L150 305 L310 355 L500 285 L680 345 L800 300 L800 450 Z" fill="#475569" opacity="0.55"/>
+  <!-- Cloud layer -->
+  <g fill="#ffffff" opacity="0.72">
+    <ellipse cx="140" cy="375" rx="160" ry="38"/>
+    <ellipse cx="380" cy="395" rx="220" ry="44"/>
+    <ellipse cx="660" cy="375" rx="180" ry="42"/>
+  </g>
+  <!-- Sleek twin-engine aircraft -->
+  <g transform="translate(215, 145) rotate(-8)">
+    <!-- Wings -->
+    <polygon points="150,82 285,35 305,42 195,95" fill="#cbd5e1"/>
+    <polygon points="130,96 25,148 52,156 175,112" fill="#94a3b8"/>
+    <!-- Tail fin -->
+    <polygon points="48,72 15,24 44,24 85,72" fill="#0f172a"/>
+    <!-- Fuselage -->
+    <path d="M35 84 Q180 56 320 82 Q345 92 315 104 Q175 112 35 96 Z" fill="#f8fafc" stroke="#64748b" stroke-width="1.5"/>
+    <!-- Cockpit & cabin windows -->
+    <path d="M270 76 Q302 78 312 86 L272 88 Z" fill="#0f172a"/>
+    <g fill="#1e293b">
+      <circle cx="150" cy="86" r="4"/><circle cx="172" cy="86" r="4"/><circle cx="194" cy="86" r="4"/><circle cx="216" cy="86" r="4"/>
+    </g>
+    <!-- Contrail -->
+    <line x1="-180" y1="115" x2="35" y2="95" stroke="#ffffff" stroke-opacity="0.5" stroke-width="5"/>
+  </g>
+</svg>

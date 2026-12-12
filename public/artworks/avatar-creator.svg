@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#1e1538"/>
+      <stop offset="50%" stop-color="#311d59"/>
+      <stop offset="100%" stop-color="#111827"/>
+    </linearGradient>
+    <radialGradient id="studio" cx="55%" cy="45%" r="50%">
+      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#1e1538" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <rect width="800" height="450" fill="url(#studio)"/>
+  <!-- Portrait cards -->
+  <rect x="130" y="95" width="155" height="230" rx="16" fill="#0f172a" stroke="#6366f1" stroke-opacity="0.5" stroke-width="2"/>
+  <circle cx="207" cy="175" r="38" fill="#f5d0fe"/>
+  <path d="M155 305 Q207 230 259 305 Z" fill="#6366f1"/>
+
+  <rect x="322" y="70" width="175" height="270" rx="18" fill="#1e1b4b" stroke="#c084fc" stroke-width="2.5"/>
+  <circle cx="409" cy="165" r="46" fill="#fde68a"/>
+  <path d="M350 315 Q409 235 468 315 Z" fill="#a855f7"/>
+
+  <rect x="530" y="105" width="150" height="220" rx="16" fill="#0f172a" stroke="#38bdf8" stroke-opacity="0.5" stroke-width="2"/>
+  <circle cx="605" cy="180" r="36" fill="#fed7aa"/>
+  <path d="M555 305 Q605 235 655 305 Z" fill="#0ea5e9"/>
+</svg>

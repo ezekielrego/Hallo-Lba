@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <linearGradient id="cosmos" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1026"/>
+      <stop offset="50%" stop-color="#1e2952"/>
+      <stop offset="100%" stop-color="#2e1a47"/>
+    </linearGradient>
+    <radialGradient id="portal" cx="62%" cy="46%" r="36%">
+      <stop offset="0%" stop-color="#93c5fd" stop-opacity="0.7"/>
+      <stop offset="45%" stop-color="#3b82f6" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#0b1026" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#cosmos)"/>
+  <rect width="800" height="450" fill="url(#portal)"/>
+  <!-- Stars -->
+  <g fill="#e0f2fe" opacity="0.75">
+    <circle cx="110" cy="80" r="1.8"/><circle cx="240" cy="55" r="2.2"/><circle cx="380" cy="95" r="1.5"/>
+    <circle cx="670" cy="70" r="2"/><circle cx="720" cy="150" r="1.5"/><circle cx="145" cy="180" r="1.4"/>
+  </g>
+  <!-- Ancient chrono portal ring -->
+  <circle cx="496" cy="210" r="118" fill="none" stroke="#60a5fa" stroke-width="10" stroke-opacity="0.7"/>
+  <circle cx="496" cy="210" r="96" fill="none" stroke="#f59e0b" stroke-width="3" stroke-dasharray="14 10"/>
+  <!-- Cliffs & explorer silhouette -->
+  <path d="M0 320 L210 295 L290 365 L520 355 L800 315 L800 450 L0 450 Z" fill="#0a0e1a"/>
+  <g transform="translate(155, 225)">
+    <path d="M18 38 L36 38 L44 95 L36 125 L26 125 L24 85 L20 125 L10 125 Z" fill="#0f172a"/>
+    <circle cx="27" cy="24" r="10" fill="#1e293b"/>
+    <path d="M12 40 L2 95 L22 72 Z" fill="#3b82f6" opacity="0.65"/>
+  </g>
+</svg>

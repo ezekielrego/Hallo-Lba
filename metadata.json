@@ -1,0 +1,6 @@
+{
+  "name": "APP LAB",
+  "description": "APP LAB is a single-page storefront for discovering and downloading cross-platform VR, mobile, and desktop apps, games, and creative utilities.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
